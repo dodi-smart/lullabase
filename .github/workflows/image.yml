@@ -1,0 +1,95 @@
+# Builds the image on every pull request and push to develop, and tests it:
+# the image itself (keys, seed, redeploy, stop), the kit end to end (Traefik,
+# Sablier, a stack waking and sleeping) and the kit's scripts. arm64 is built
+# but not tested. Nothing is pushed; deploy.yml publishes from main.
+#
+# Hosted runners on purpose: this repository is public, and a pull request from
+# a fork must never run on a self-hosted runner.
+name: Image
+on:
+  pull_request:
+  push:
+    branches: [develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: image-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    name: Build and test (amd64)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Kit scripts
+        run: test/test-scripts.sh
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Build
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          tags: lullabase:ci
+          cache-from: type=gha,scope=amd64
+          cache-to: type=gha,mode=max,scope=amd64
+
+      - name: Image size
+        shell: bash
+        run: |
+          docker image inspect lullabase:ci --format '{{.Size}}' | awk '{ printf "image: %.0f MB\n", $1 / 1000000 }'
+
+      - name: Image test
+        env:
+          BASE_IMAGE: lullabase:ci
+        run: test/test-image.sh
+
+      - name: Kit test
+        env:
+          BASE_IMAGE: lullabase:ci
+        run: test/test-kit.sh
+
+  build-arm64:
+    name: Build (arm64)
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Build
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/arm64
+          push: false
+          cache-from: type=gha,scope=arm64
+          cache-to: type=gha,mode=max,scope=arm64
+
+  gate:
+    name: Image
+    needs: [test, build-arm64]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every image job passed
+        env:
+          TEST: ${{ needs.test.result }}
+          ARM64: ${{ needs.build-arm64.result }}
+        run: |
+          echo "test: $TEST, build-arm64: $ARM64"
+          [ "$TEST" = success ] && [ "$ARM64" = success ]

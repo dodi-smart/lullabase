@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="refresh" content="{{ .RefreshFrequency }}" />
+    <meta name="robots" content="noindex" />
+    <title>Waking {{ .DisplayName }}</title>
+    <style>
+      :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+      body { margin: 0; min-height: 100vh; display: grid; place-items: center; }
+      main { max-width: 32rem; padding: 2rem; text-align: center; }
+      h1 { font-size: 1.25rem; margin: 0 0 0.5rem; }
+      p { margin: 0.25rem 0; opacity: 0.8; }
+      .dot { display: inline-block; width: 0.5rem; height: 0.5rem; margin: 1.5rem 0.25rem 0;
+             border-radius: 50%; background: currentColor; animation: pulse 1.2s infinite ease-in-out; }
+      .dot:nth-child(2) { animation-delay: 0.2s; }
+      .dot:nth-child(3) { animation-delay: 0.4s; }
+      @keyframes pulse { 0%, 80%, 100% { opacity: 0.2; } 40% { opacity: 1; } }
+      @media (prefers-reduced-motion: reduce) { .dot { animation: none; opacity: 0.6; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>{{ .DisplayName }} is waking up</h1>
+      <p>This page reloads by itself when it is ready, usually within a minute.</p>
+      <p lang="bg">Средата се стартира. Страницата ще се презареди сама, обикновено до минута.</p>
+      <div aria-hidden="true"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+    </main>
+  </body>
+</html>

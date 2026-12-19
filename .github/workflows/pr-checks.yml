@@ -1,0 +1,129 @@
+# Thin caller, copy to <repo>/.github/workflows/pr-checks.yml
+#
+# Replaces a hand-written ci.yml / pr-checks.yml. Lint and typecheck run on the
+# small pool, tests and build on the large one.
+#
+# `concurrency` is set HERE, in the caller, because only the caller knows the
+# pull request a run belongs to. Do not drop it: without it every push runs a
+# full build to completion instead of cancelling the superseded one.
+#
+# Do NOT add `paths-ignore` here. The shared workflow already skips the real
+# jobs on a docs-only change itself (`docs-only-paths` input, default Markdown
+# and `docs/**`) but still runs its summary job, so the required status check
+# is created either way. A caller-side `paths-ignore` would skip that summary
+# job too, on a docs-only PR — leaving a required check waiting forever.
+#
+# `push` seeds the caches: only a run on the default branch saves the Actions
+# cache (Gradle, Kotlin/Native, Next.js) that pull requests restore. The job's
+# `if:` keeps only the repo's default branch, read from the event, so this file
+# is the same in every repo.
+name: PR Checks
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+  workflow_dispatch:
+
+# A newer commit on the same pull request cancels the older run. Push and
+# dispatch runs queue per branch and always finish, so each saves its cache, and
+# a burst of merges holds one running and one queued run, not a runner each.
+concurrency:
+  group: pr-checks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  checks:
+    # Only a pull_request carries a draft flag. workflow_dispatch and push have
+    # none, so a bare draft gate evaluates null == false -> FALSE and those runs
+    # silently do nothing. Keep both arms together. The first clause drops a
+    # push to the branch that is not the default.
+    if: >-
+      (github.event_name != 'push' || github.ref_name == github.event.repository.default_branch)
+      && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
+    uses: dodi-smart/.github/.github/workflows/pr-checks.yml@v1
+    # No secrets. This job installs and tests the pull request's own code, and
+    # the shared checks read no secret. `inherit` would let any later change in
+    # the shared workflow hand every repo and org secret to that code. Pass a
+    # secret here only when a job enabled below needs it, and name it.
+    # Exactly what the called jobs request. A called job can only ask for what
+    # this job grants, so a missing grant fails the run at startup. The
+    # summary job comments on the pull request, opt-in checks included.
+    permissions:
+      contents: read
+      pull-requests: write
+    with:
+      stack: none         # bun | node | gradle | android | kmm | flutter | rust | xcode; the image has its own workflow
+      #
+      # Git-hook checks (jactionlint, shellcheck, typos, gitleaks and any
+      # stack linters) from the repo's hk.pkl, with tools installed from its
+      # mise.toml, after the install phase. Needs no extra permission. Both files
+      # come from this skill's assets; turn this off only for a repo that has not
+      # adopted them yet. Findings also land as the `hk-sarif` artifact.
+      hk: true
+      # Turn commitlint ON in any repo released by semantic-release (it has a
+      # `.releaserc*`), and copy this skill's assets/commitlintrc.json to
+      # `.commitlintrc.json` first: a commit message that is not conventional
+      # ships no version bump, and the release run says nothing. Kept commented
+      # because the job fails until that config exists.
+      commitlint: ${{ github.event_name == 'pull_request' }}   # a dispatch has no PR to lint
+      #
+      # coverage: none (default) | vitest | kover | lcov
+      # coverage: vitest
+      # coverage-path: probe/build/reports/kover/reportDebug.xml
+      #
+      # lcov: any tool that writes an LCOV file. `coverage-path` defaults to
+      # coverage/lcov.info for it, so set it only when the report lands elsewhere.
+      # Bun, with the repo's `test` input emitting the report:
+      #   coverage: lcov
+      #   test: bun test --coverage --coverage-reporter=lcov
+      # Cargo (needs cargo-llvm-cov):
+      #   coverage: lcov
+      #   test: cargo llvm-cov --lcov --output-path coverage/lcov.info
+      # coverage-min-overall: 40
+      # coverage-min-changed: 80
+      #
+      # Placeholder build config, when a build reads env at build time. These are
+      # visible in logs, never put a real secret here.
+      # build-env: |
+      #   NEXT_PUBLIC_SUPABASE_URL=https://placeholder.supabase.co
+      #
+      # Next.js build cache: nothing to set. setup-stack's `next-cache: auto`
+      # keeps `.next/cache`, saved by the push run (see the header).
+      #
+      # Dependency check: osv-scanner over the lockfiles the pull request changed.
+      # Only findings the pull request introduces count, and a dependency PR is
+      # skipped (deps-verify owns it). `none` (default) reports; low | moderate |
+      # high | critical fails a new finding at or above that severity. The render
+      # adds `dependency-check: true` and `dependency-check-fail-on: high` once
+      # the shared release this repo's channel pins has the mobile lockfiles;
+      # set either here to keep another value.
+      #
+      # iOS (kmm, flutter, xcode): the `iOS` job runs on the hosted Mac only for a
+      # pull request labelled `ios`, from its next push or a re-run (`labeled` is
+      # not in the types above: it would re-run every check on every label).
+      #
+      # Knowledge layer: ONLY if the repo has a `.zavet/` directory. Runs on the
+      # light runner the picker already chose, so no extra hosted job. Reports as
+      # its own status `checks / Zavet Check`, outside the `PR Checks` summary.
+      # zavet: true
+      # zavet-stack: bun                 # toolchain the decision checks run on
+      # zavet-install: bun install       # only when the checks need a different install than `install`
+      # zavet-audit: true                # also run the report-only health sweep
+      # zavet-dir: .zavet                # default; set only for another location
+      # zavet-blocking: true             # its result joins `PR Checks`, so a red Zavet Check blocks the merge
+      #
+      # React Doctor: ONLY if the repo has React source (`react` in package.json),
+      # never for a stack without React. Advisory, and reports as
+      # `checks / React Doctor`. The default `react-doctor-paths` is a POSITIVE
+      # filter on TS/JS source and package.json, so a pull request matching none of
+      # them shows a skipped job. Never make `checks / React Doctor` itself a
+      # required check; `react-doctor-blocking` is the way to make it block.
+      # react-doctor: true
+      # react-doctor-paths: |            # one glob per line; set only to narrow the default
+      #   apps/web/**
+      # react-doctor-directory: apps/web   # only when the app is not at the root
+      # react-doctor-blocking: true        # an error-severity finding fails `PR Checks`
+      #
+      # design-lint: bun run lint:design --format=github   # Tailwind v4 repos: design-system lint as its own step

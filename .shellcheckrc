@@ -1,0 +1,3 @@
+# Follow `. lib.sh` in the test scripts, relative to the script.
+external-sources=true
+source-path=SCRIPTDIR

@@ -1,0 +1,11 @@
+# Add to Traefik's static configuration (Coolify: Servers > Proxy > Configuration),
+# then restart the proxy in a quiet window. The plugin needs Traefik 3.8 or later;
+# kit/preflight.sh checks the version.
+experimental:
+  plugins:
+    sablier:
+      moduleName: github.com/sablierapp/sablier-traefik-plugin
+      version: v1.6.0
+# As command-line arguments instead (Coolify's proxy compose file):
+#   - --experimental.plugins.sablier.modulename=github.com/sablierapp/sablier-traefik-plugin
+#   - --experimental.plugins.sablier.version=v1.6.0

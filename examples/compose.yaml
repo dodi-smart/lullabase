@@ -1,0 +1,41 @@
+# One product's stack, next to the Dockerfile that builds it (see README).
+# On Coolify: a Git-based Docker Compose application with no domain of its own;
+# kit/route.sh writes its route.
+#
+#   LULLABASE_NAME     the stack's name: its Sablier group and network alias
+#   LULLABASE_NETWORK  the network Traefik and Sablier share (Coolify: coolify)
+#   SUPABASE_AUTH_JWT_SECRET, SUPABASE_AUTH_PUBLISHABLE_KEY, SUPABASE_AUTH_SECRET_KEY,
+#   SUPABASE_API_EXTERNAL_URL, LULLABASE_SIGNING_KEYS: see README
+services:
+  supabase:
+    build: .
+    # Sablier starts and stops it. Restarting on its own would undo a stop.
+    restart: "no"
+    stop_grace_period: 60s
+    environment:
+      SUPABASE_AUTH_JWT_SECRET: ${SUPABASE_AUTH_JWT_SECRET:?}
+      SUPABASE_AUTH_PUBLISHABLE_KEY: ${SUPABASE_AUTH_PUBLISHABLE_KEY:?}
+      SUPABASE_AUTH_SECRET_KEY: ${SUPABASE_AUTH_SECRET_KEY:?}
+      SUPABASE_API_EXTERNAL_URL: ${SUPABASE_API_EXTERNAL_URL:?}
+      LULLABASE_SIGNING_KEYS: ${LULLABASE_SIGNING_KEYS:-}
+    labels:
+      - sablier.enable=true
+      - sablier.group=${LULLABASE_NAME:?}
+    volumes:
+      - data:/home/supabase/.supabase/stacks
+    networks:
+      proxy:
+        aliases:
+          - ${LULLABASE_NAME:?}
+    # Size the cap to the host's budget: all core services awake need about 900 MB.
+    mem_limit: 1200m
+    memswap_limit: 1200m
+    cpus: 2
+
+volumes:
+  data: {}
+
+networks:
+  proxy:
+    name: ${LULLABASE_NETWORK:-coolify}
+    external: true

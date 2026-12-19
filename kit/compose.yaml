@@ -1,0 +1,61 @@
+# Sablier for one host: starts a lullabase stack when an app calls it and stops
+# it after its session ends. Deploy once per server (on Coolify: a Docker Compose
+# service). It has no public route; Traefik reaches it on the proxy network.
+#
+#   LULLABASE_NETWORK  the network Traefik and the stacks share (Coolify: coolify)
+#   LULLABASE_SESSION  idle time before a stack stops (default 30m)
+name: lullabase-kit
+
+services:
+  socket-proxy:
+    image: lscr.io/linuxserver/socket-proxy:3.4.9
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /run
+    environment:
+      CONTAINERS: 1 # list and inspect containers
+      EVENTS: 1 # follow container events
+      VERSION: 1 # connection check at startup
+      POST: 1 # start, stop and wait for containers
+    volumes:
+      # Only the proxy mounts the socket, read-only; Sablier gets the API subset above.
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - socket-proxy
+    mem_limit: 64m
+
+  sablier:
+    image: sablierapp/sablier:1.22.1
+    restart: unless-stopped
+    command:
+      - start
+      - --provider.name=docker
+      # Leave stacks that are running when Sablier starts alone; adopt them instead.
+      - --provider.auto-stop-on-startup=false
+      # A stack started outside Sablier (a deploy, a manual start) gets a session
+      # like a woken one, and stops once that session ends without traffic.
+      - --provider.auto-warm-externally-started=true
+      # Act only on containers labelled sablier.enable=true, and only while they are.
+      - --provider.reject-unlabeled-requests=true
+      - --provider.verify-enabled-on-expiration=true
+      - --sessions.default-duration=${LULLABASE_SESSION:-30m}
+      - --strategy.blocking.default-timeout=60s
+      - --strategy.dynamic.default-theme=lullabase
+    environment:
+      DOCKER_HOST: tcp://socket-proxy:2375
+    volumes:
+      - ./themes:/etc/sablier/themes:ro
+    depends_on:
+      - socket-proxy
+    networks:
+      - socket-proxy
+      - proxy
+    mem_limit: 128m
+
+networks:
+  socket-proxy:
+    internal: true
+  proxy:
+    name: ${LULLABASE_NETWORK:-coolify}
+    external: true
