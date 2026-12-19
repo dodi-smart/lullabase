@@ -1,0 +1,113 @@
+#!/bin/sh
+# lullabase: run one Supabase stack (CLI stack mode, native runtime) in this container.
+#
+#   lullabase run       start the stack, apply new migrations, publish the gateway on :8000
+#   lullabase health    exit 0 when the gateway answers below 500 (the image's HEALTHCHECK)
+#   lullabase prepare   download the native archives the project in /app/supabase pins
+#                       (run it in a product image's build, so a start downloads nothing)
+#
+# Keys come from the environment and are never printed. See README.md for every variable.
+set -eu
+
+PORT=8000           # the published gateway; the kit's routes point here
+INTERNAL_PORT=54321 # the CLI's gateway, on loopback
+EXCLUDE="${LULLABASE_EXCLUDE-studio,analytics}"
+KEYS_DIR="$HOME/.lullabase"
+
+# The CLI's local development values. Anyone can read them, so a stack reachable
+# from the internet must never run with them.
+DEMO_JWT_SECRET="super-secret-jwt-token-with-at-least-32-characters-long"
+DEMO_PUBLISHABLE_KEY="sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH"
+# Its secret key as a SHA-256: secret scanners rightly refuse the literal.
+DEMO_SECRET_KEY_SHA256="c85debb55f2f204d868cc1552c42faa143b4c675f61363ab040dd50b5b5304cd"
+
+log() { printf 'lullabase: %s\n' "$*" >&2; }
+die() { log "$*"; exit 1; }
+
+require_project() {
+  [ -f /app/supabase/config.toml ] || [ -f /app/supabase/config.jsonc ] \
+    || die "no Supabase project in /app/supabase (COPY your supabase/ folder there)"
+}
+
+# Fails on a missing, malformed or demo key. Names the variable, never its value.
+check_keys() {
+  jwt="${SUPABASE_AUTH_JWT_SECRET:-}"
+  pub="${SUPABASE_AUTH_PUBLISHABLE_KEY:-}"
+  sec="${SUPABASE_AUTH_SECRET_KEY:-}"
+  [ "${#jwt}" -ge 32 ] || die "SUPABASE_AUTH_JWT_SECRET must be set, 32 characters or more"
+  case "$pub" in sb_publishable_?*) ;; *) die "SUPABASE_AUTH_PUBLISHABLE_KEY must be set and start with sb_publishable_" ;; esac
+  case "$sec" in sb_secret_?*) ;; *) die "SUPABASE_AUTH_SECRET_KEY must be set and start with sb_secret_" ;; esac
+  [ "$jwt" != "$DEMO_JWT_SECRET" ] || die "SUPABASE_AUTH_JWT_SECRET is the CLI's public demo value"
+  [ "$pub" != "$DEMO_PUBLISHABLE_KEY" ] || die "SUPABASE_AUTH_PUBLISHABLE_KEY is the CLI's public demo value"
+  [ "$(printf '%s' "$sec" | sha256sum | cut -c1-64)" != "$DEMO_SECRET_KEY_SHA256" ] || die "SUPABASE_AUTH_SECRET_KEY is the CLI's public demo value"
+  [ -n "${SUPABASE_API_EXTERNAL_URL:-}" ] || die "SUPABASE_API_EXTERNAL_URL must be set to the stack's public URL"
+}
+
+# LULLABASE_SIGNING_KEYS holds one JWK or an array of them; the CLI reads a file.
+write_signing_keys() {
+  [ -n "${LULLABASE_SIGNING_KEYS:-}" ] || return 0
+  umask 077
+  mkdir -p "$KEYS_DIR"
+  printf '%s' "$LULLABASE_SIGNING_KEYS" \
+    | jq -e 'if type == "array" then . else [.] end | if all(.[]; .kty and .kid) then . else error end' \
+      >"$KEYS_DIR/signing_keys.json" 2>/dev/null \
+    || die "LULLABASE_SIGNING_KEYS must be a JWK or an array of JWKs, each with kty and kid"
+  export SUPABASE_AUTH_SIGNING_KEYS_PATH="$KEYS_DIR/signing_keys.json"
+}
+
+health() {
+  code=$(curl -s -o /dev/null -m 4 -w '%{http_code}' \
+    -H "apikey: ${SUPABASE_AUTH_PUBLISHABLE_KEY:-}" "http://127.0.0.1:$PORT/rest/v1/") || code=000
+  [ "$code" -ge 200 ] && [ "$code" -lt 500 ]
+}
+
+stop_stack() {
+  log "stopping"
+  [ -z "${forwarder:-}" ] || kill "$forwarder" 2>/dev/null || true
+  supabase stop >/dev/null 2>&1 || log "supabase stop failed; the data volume is kept either way"
+  exit 0
+}
+
+run() {
+  require_project
+  check_keys
+  write_signing_keys
+  export SUPABASE_API_PORT="$INTERNAL_PORT"
+  cd /app
+
+  # Nothing else runs in this container yet, so a postmaster.pid left by a killed
+  # one (out of memory, host crash, docker kill) is stale, and Postgres would
+  # refuse to start.
+  find "$HOME/.supabase/stacks" -path '*/data/postmaster.pid' -delete 2>/dev/null || true
+
+  # Trap before starting: a stop during the start (Sablier, a deploy) then still
+  # runs supabase stop once the start returns, instead of killing Postgres.
+  trap stop_stack TERM INT
+  log "starting stack ${SUPABASE_STACK}"
+  # A new stack applies the migrations and, when [db.seed] is enabled, the seed.
+  supabase start --runtime native --preparation on-demand ${EXCLUDE:+--exclude "$EXCLUDE"} >/dev/null \
+    || die "supabase start failed"
+  # An existing stack gets the migrations added since its last start.
+  supabase migration up >/dev/null || { supabase stop >/dev/null 2>&1 || true; die "supabase migration up failed"; }
+
+  # The stack's gateway listens on loopback only; publish it for the proxy.
+  socat "TCP-LISTEN:$PORT,fork,reuseaddr" "TCP:127.0.0.1:$INTERNAL_PORT" &
+  forwarder=$!
+  log "ready on :$PORT"
+  wait "$forwarder" || true
+  log "the forwarder exited"
+  stop_stack
+}
+
+prepare() {
+  require_project
+  cd /app
+  supabase stack install --runtime native
+}
+
+case "${1:-run}" in
+  run) run ;;
+  health) health ;;
+  prepare) prepare ;;
+  *) die "unknown command: $1 (run, health or prepare)" ;;
+esac

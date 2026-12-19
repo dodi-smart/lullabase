@@ -1,0 +1,39 @@
+// The org preset plus only what is true of this repo.
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  extends: ["github>dodi-smart/.github"],
+  // develop is the default branch; main only receives releases.
+  baseBranchPatterns: ["develop"],
+  customManagers: [
+    {
+      // The Supabase CLI the image is built from: `# renovate:` comment above an ARG.
+      customType: "regex",
+      managerFilePatterns: ["/(^|/)Dockerfile$/"],
+      matchStrings: [
+        "# renovate: datasource=(?<datasource>[a-z-]+) depName=(?<depName>[^\\s]+)\\s+ARG [A-Z_]+_VERSION=(?<currentValue>\\S+)",
+      ],
+      extractVersionTemplate: "^v?(?<version>.*)$",
+    },
+    {
+      // The Sablier Traefik plugin, pinned in the static config snippet and the kit test.
+      customType: "regex",
+      managerFilePatterns: ["/^kit/traefik-static\\.yml$/", "/^test/test-kit\\.sh$/"],
+      matchStrings: ["sablier-traefik-plugin[\\s\\S]*?version[=:]\\s*(?<currentValue>v[0-9.]+)"],
+      datasourceTemplate: "github-releases",
+      depNameTemplate: "sablierapp/sablier-traefik-plugin",
+    },
+  ],
+  packageRules: [
+    {
+      // A new CLI is a new image tag and may change the stack: never automerge it.
+      matchDepNames: ["supabase/cli"],
+      automerge: false,
+      addLabels: ["area:image"],
+    },
+    {
+      // Readable image tags in compose files and the test, like the preset's Actions rule.
+      matchDatasources: ["docker"],
+      pinDigests: false,
+    },
+  ],
+}

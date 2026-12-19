@@ -3,3 +3,6 @@
 !.env.example
 test/fixture/supabase/.temp/
 test/fixture/supabase/supabase.lock
+
+# Fixture SQL is part of the tests (a global *.sql ignore must not drop it).
+!test/**/*.sql

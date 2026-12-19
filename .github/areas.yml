@@ -1,0 +1,13 @@
+# Where in the code an issue or pull request is. Each area lists the paths that
+# define it; triage maps a changed file to the first area whose paths match.
+areas:
+  - name: image
+    description: The image and its entrypoint
+    paths: [Dockerfile, bin/**, test/fixture/**, test/fixture-v2/**, test/test-image.sh]
+  - name: kit
+    description: The server kit (Sablier, Traefik route, preflight) and the product example
+    paths: [kit/**, examples/**, test/test-kit.sh, test/test-scripts.sh, test/preflight/**]
+  - name: ci
+    description: Workflows and repository tooling
+    paths: [.github/**, renovate.json5, hk.pkl, mise.toml, typos.toml, .gitleaks.toml, .commitlintrc.json]
+# Disambiguation: a test belongs to the area of what it tests, not to area:ci.
