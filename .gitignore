@@ -1,0 +1,5 @@
+.env
+.env.*
+!.env.example
+test/fixture/supabase/.temp/
+test/fixture/supabase/supabase.lock
