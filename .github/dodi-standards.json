@@ -10,9 +10,9 @@
     },
     ".github/jactionlint.yaml": {
       "kind": "rendered",
-      "sha256": "f88affc292c0f2d44e058922f8e6a28e037578c0982dc11630b73a517d501dad",
+      "sha256": "e898f7a2bd4d7621b418cc0e9ed23a8475ac1c6fd3b12adbfa1332ca18a40e95",
       "template": "jactionlint.yaml",
-      "version": "1.63.1"
+      "version": "1.71.0"
     },
     ".github/workflows/agents.yml": {
       "kind": "rendered",
@@ -36,7 +36,7 @@
       "kind": "rendered",
       "sha256": "0044c530731197360c7252ff79f5f05091c7dc220af5599fc8057905d989503e",
       "template": "workflows/pr-checks.yml",
-      "version": "1.63.1"
+      "version": "1.71.0"
     },
     ".github/workflows/pr-review.yml": {
       "kind": "rendered",
@@ -86,5 +86,5 @@
   },
   "schema": 1,
   "stack": "none",
-  "version": "1.63.1"
+  "version": "1.71.0"
 }

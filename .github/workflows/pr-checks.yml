@@ -68,6 +68,8 @@ jobs:
       # ships no version bump, and the release run says nothing. Kept commented
       # because the job fails until that config exists.
       commitlint: ${{ github.event_name == 'pull_request' }}   # a dispatch has no PR to lint
+      dependency-check: true
+      dependency-check-fail-on: high
       #
       # coverage: none (default) | vitest | kover | lcov
       # coverage: vitest
