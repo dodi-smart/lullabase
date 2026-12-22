@@ -1,8 +1,8 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/jdx/jactionlint/main/schema/jactionlint-config.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/jdx/arbitre/main/schema/arbitre-config.json
 #
-# Config for jactionlint, the workflow linter that hk runs for correctness and
-# security in one pass. Copy to <repo>/.github/jactionlint.yaml, where
-# jactionlint finds it on its own.
+# Config for arbitre, the workflow linter that hk runs for correctness and
+# security in one pass. Copy to <repo>/.github/arbitre.yaml, where
+# arbitre finds it on its own.
 profile: default
 
 rules:
