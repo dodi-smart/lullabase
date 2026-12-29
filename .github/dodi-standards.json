@@ -12,25 +12,25 @@
       "kind": "rendered",
       "sha256": "e898f7a2bd4d7621b418cc0e9ed23a8475ac1c6fd3b12adbfa1332ca18a40e95",
       "template": "arbitre.yaml",
-      "version": "1.71.0"
+      "version": "1.85.3"
     },
     ".github/workflows/agents.yml": {
       "kind": "rendered",
-      "sha256": "66763f504ab98810234b31f542650066a7244444b28d34177ff5c6be4a767890",
+      "sha256": "e63936828f9cf18b1167efbde4d30c1712b1507a23384b1a63d0d8b1f713bbb5",
       "template": "workflows/agents.yml",
-      "version": "1.63.1"
+      "version": "1.85.3"
     },
     ".github/workflows/deps-automerge.yml": {
       "kind": "rendered",
-      "sha256": "86e958e1851f4bf3ee714d3cffbcedcfd78e2472920d4be8a6222c8b4882f9ab",
+      "sha256": "cedc236c42cd6a9dcb5e70207eac9e8f89e7e2cf69d0c82a3f895358256a84a1",
       "template": "workflows/deps-automerge.yml",
-      "version": "1.63.1"
+      "version": "1.85.3"
     },
     ".github/workflows/deps-verify.yml": {
       "kind": "rendered",
-      "sha256": "18fb7f0bcff7c1c3b72fd29c07f2294837a219556ca7399c3aac29c1a2b0ff72",
+      "sha256": "0c413bf79d1ee21a4760b07f493883b144eef9c8cbedbc01fe567a8953863669",
       "template": "workflows/deps-verify.yml",
-      "version": "1.63.1"
+      "version": "1.85.3"
     },
     ".github/workflows/pr-checks.yml": {
       "kind": "rendered",
@@ -40,9 +40,9 @@
     },
     ".github/workflows/pr-review.yml": {
       "kind": "rendered",
-      "sha256": "de4ca62aac0ceecdacc60bc0745431ee3698eb7f7df71cf9fab6163236aad8cb",
+      "sha256": "012a69fd9e8af7dabe6f95f47a3d12306d03bb74fae52f0b9613affea9496e97",
       "template": "workflows/pr-review.yml",
-      "version": "1.63.1"
+      "version": "1.85.3"
     },
     ".gitleaks.toml": {
       "kind": "seeded",
@@ -52,15 +52,15 @@
     },
     "hk.pkl": {
       "kind": "seeded",
-      "sha256": "ac4f4c9bcb03e5b7bed327d15955221270fecb3bab4e62c378e7e4760265247f",
+      "sha256": "9aad722a2f55a4e3026d7f558ae002a6a09274c88427f4388252cb1627aebf72",
       "template": "hk.pkl",
-      "version": "1.63.1"
+      "version": "1.85.3"
     },
     "mise.toml": {
       "kind": "seeded",
-      "sha256": "8652bd7e992468b55d9e98e6b1ed376e102fb3041a98948feb36c88cf8212f19",
+      "sha256": "33e529f99455d6f28edfb8dcf4570cfa214cbb568bc5f1723db302eabe3b6441",
       "template": "mise.toml",
-      "version": "1.63.1"
+      "version": "1.85.3"
     },
     "renovate.json5": {
       "kind": "seeded",
@@ -70,9 +70,9 @@
     },
     "typos.toml": {
       "kind": "seeded",
-      "sha256": "753d0ed1676c12bb211611937ee7a4e48ad841a40ae5eceb1932c2bbba818694",
+      "sha256": "2be8a620badbe751b568a353336d4455a7ccbef8cb368d0a98b6de510708ab51",
       "template": "typos.toml",
-      "version": "1.63.1"
+      "version": "1.85.3"
     }
   },
   "opt-ins": {
@@ -86,5 +86,5 @@
   },
   "schema": 1,
   "stack": "none",
-  "version": "1.71.0"
+  "version": "1.85.3"
 }
