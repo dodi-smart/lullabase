@@ -49,7 +49,6 @@ jobs:
       contents: read
       pull-requests: write
       actions: write
-      id-token: write
     with:
       stack: none         # bun | node | gradle | android | kmm | flutter | rust | xcode; the image has its own workflow
       # install:   bun install --frozen-lockfile
