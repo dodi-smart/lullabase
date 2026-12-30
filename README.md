@@ -41,7 +41,7 @@ while nobody tests.
 In the product's repository, next to its `supabase/` folder:
 
 ```dockerfile
-FROM ghcr.io/dodi-smart/lullabase:3.7.0
+FROM ghcr.io/dodi-smart/lullabase:3.8.0
 COPY --chown=supabase:supabase supabase/ /app/supabase/
 RUN lullabase prepare
 ```
@@ -74,7 +74,7 @@ real ones, keep them in a secret store, and set them on the host from there.
 
 ## Pulling and rolling the image
 
-- **Pin the CLI version tag** (`3.7.0`), never `latest`: the tag decides the Supabase services your stack runs.
+- **Pin the CLI version tag** (`3.8.0`), never `latest`: the tag decides the Supabase services your stack runs.
   `<cli-version>-<commit>` tags exist for rolling back to one exact build.
 - **The image is public**: hosts pull it with no registry login.
 - **To roll a new CLI version** to a product, change its Dockerfile's `FROM` tag (Renovate can) and redeploy. The

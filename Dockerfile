@@ -5,7 +5,7 @@
 # downloading anything. The tag is the CLI version.
 
 # renovate: datasource=github-releases depName=supabase/cli
-ARG SUPABASE_CLI_VERSION=3.7.0
+ARG SUPABASE_CLI_VERSION=3.8.0
 
 FROM debian:bookworm-slim
 ARG SUPABASE_CLI_VERSION
