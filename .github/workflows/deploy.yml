@@ -1,6 +1,6 @@
 # Publishes the image to GHCR on every push to main (a release): each
 # architecture is pushed by digest, then one manifest list gets the tags
-#   <cli-version>          e.g. 3.7.0, what hosts pin
+#   <cli-version>          e.g. 3.8.0, what hosts pin
 #   <cli-version>-<sha>    this exact build, for a rollback
 #   latest
 name: Deploy image

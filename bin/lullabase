@@ -91,6 +91,8 @@ run() {
   supabase migration up >/dev/null || { supabase stop >/dev/null 2>&1 || true; die "supabase migration up failed"; }
 
   # The stack's gateway listens on loopback only; publish it for the proxy.
+  # Not with the CLI's listen_address = "0.0.0.0": that opens the database port to
+  # every container on the proxy's network as well.
   socat "TCP-LISTEN:$PORT,fork,reuseaddr" "TCP:127.0.0.1:$INTERNAL_PORT" &
   forwarder=$!
   log "ready on :$PORT"
