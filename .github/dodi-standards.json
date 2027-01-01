@@ -12,13 +12,13 @@
       "kind": "rendered",
       "sha256": "e898f7a2bd4d7621b418cc0e9ed23a8475ac1c6fd3b12adbfa1332ca18a40e95",
       "template": "arbitre.yaml",
-      "version": "1.85.3"
+      "version": "1.87.0"
     },
     ".github/workflows/agents.yml": {
       "kind": "rendered",
-      "sha256": "e63936828f9cf18b1167efbde4d30c1712b1507a23384b1a63d0d8b1f713bbb5",
+      "sha256": "d1cd136c73f6cabd0af79dd1ffc24aab5a743c9eb405a2ae2525a2c4d8cc29f1",
       "template": "workflows/agents.yml",
-      "version": "1.85.3"
+      "version": "1.87.0"
     },
     ".github/workflows/deps-automerge.yml": {
       "kind": "rendered",
@@ -86,5 +86,5 @@
   },
   "schema": 1,
   "stack": "none",
-  "version": "1.85.3"
+  "version": "1.87.0"
 }
